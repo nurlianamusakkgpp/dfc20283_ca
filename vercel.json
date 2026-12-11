@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "public/assets/aistudio/**"
+      "includeFiles": "{public/assets/aistudio/**,firebase-applet-config.json}"
     }
   },
   "rewrites": [

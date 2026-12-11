@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlipId(slipId) {
+      return slipId is string && slipId.size() == 64 && slipId.matches('^[a-f0-9]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPrimaryLecturerEmail() {
+      return isVerifiedEmail() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'nurlianamusa@puo.mypolycc.edu.my';
+    }
+
+    function isLecturer() {
+      return isVerifiedEmail() && (
+        isPrimaryLecturerEmail() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidScore(val) {
+      return val == null || (val is number && val >= 0 && val <= 100);
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 200 &&
+        data.email == request.auth.token.email &&
+        data.role is string &&
+        data.role == 'lecturer' &&
+        data.createdAt == request.time;
+    }
+
+    function isValidGradeSlip(data) {
+      return data.keys().hasAll(['quiz1', 'quiz2', 'test', 'pw1', 'pw2', 'miniProject', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['quiz1', 'quiz2', 'test', 'pw1', 'pw2', 'miniProject', 'updatedAt', 'updatedBy']) &&
+        isValidScore(data.quiz1) &&
+        isValidScore(data.quiz2) &&
+        isValidScore(data.test) &&
+        isValidScore(data.pw1) &&
+        isValidScore(data.pw2) &&
+        isValidScore(data.miniProject) &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isLecturer());
+      allow list: if isLecturer();
+      allow create: if isValidId(uid) &&
+        isPrimaryLecturerEmail() &&
+        request.auth.uid == uid &&
+        isValidAdmin(incoming());
+      allow update, delete: if false;
+    }
+
+    match /gradeSlips/{slipId} {
+      allow get: if isValidSlipId(slipId);
+      allow list: if isLecturer();
+      allow create: if isValidSlipId(slipId) &&
+        isLecturer() &&
+        isValidGradeSlip(incoming());
+      allow update: if isValidSlipId(slipId) &&
+        isLecturer() &&
+        isValidGradeSlip(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'quiz1', 'quiz2', 'test', 'pw1', 'pw2', 'miniProject', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidSlipId(slipId) && isLecturer();
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "Lecturer Admin Record",
+      "description": "Authorized lecturer account permitted to view the full gradebook and write assessment scores.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "Verified lecturer email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["lecturer"],
+          "maxLength": 20,
+          "description": "Fixed lecturer role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was created."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "GradeSlip": {
+      "title": "Student Grade Slip",
+      "description": "PII-free assessment marks document keyed by an unguessable 64-character SHA-256 slip hash derived from Student ID and registered email.",
+      "type": "object",
+      "properties": {
+        "quiz1": {
+          "type": "number",
+          "description": "Quiz 1 raw score out of 100 (null if pending)."
+        },
+        "quiz2": {
+          "type": "number",
+          "description": "Quiz 2 raw score out of 100 (null if pending)."
+        },
+        "test": {
+          "type": "number",
+          "description": "Test raw score out of 100 (null if pending)."
+        },
+        "pw1": {
+          "type": "number",
+          "description": "Practical Work 1 raw score out of 100 (null if pending)."
+        },
+        "pw2": {
+          "type": "number",
+          "description": "Practical Work 2 raw score out of 100 (null if pending)."
+        },
+        "miniProject": {
+          "type": "number",
+          "description": "Mini Project raw score out of 100 (null if pending)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest grade update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the lecturer who saved the marks."
+        }
+      },
+      "required": [
+        "quiz1",
+        "quiz2",
+        "test",
+        "pw1",
+        "pw2",
+        "miniProject",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized lecturer records keyed by Firebase Auth UID."
+    },
+    "/gradeSlips/{slipId}": {
+      "schema": { "$ref": "#/entities/GradeSlip" },
+      "description": "PII-free student assessment marks keyed by 64-hex SHA-256 hash of Student ID and registered email."
+    }
+  }
+}

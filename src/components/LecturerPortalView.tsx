@@ -1,4 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import {
   AlertCircle,
   CheckCircle2,
@@ -9,24 +21,37 @@ import {
   Search,
   Upload,
 } from 'lucide-react';
+import { auth, db, googleProvider } from '../firebase';
 import {
   ASSESSMENT_DEFINITIONS,
   COURSE_INFO,
   TOTAL_CA_WEIGHT,
   computeStudentSummary,
+  createEmptyMarks,
   type AssessmentKey,
   type StudentMarks,
   type StudentResultSummary,
 } from '../types/assessment';
+import { OperationType, handleFirestoreError } from '../utils/firestoreErrors';
+import { computeSlipId } from '../utils/slipHash';
 import {
   parseExcelWorkbook,
   type ParsedWorkbookSheet,
 } from '../utils/workbookParser';
 
+const AUTHORIZED_LECTURER_EMAIL = 'nurlianamusa@puo.mypolycc.edu.my';
+
 interface LecturerPortalViewProps {
-  lecturerToken: string | null;
-  onLecturerAuthenticated: (token: string) => void;
+  authReady: boolean;
+  lecturerUser: User | null;
   onPreviewStudent: (student: StudentResultSummary) => void;
+}
+
+interface RosterEntry {
+  studentId: string;
+  name: string;
+  classGroup: 'DIT2D' | 'DIT2F';
+  email: string;
 }
 
 type DraftMap = Record<string, Record<AssessmentKey, string>>;
@@ -47,19 +72,106 @@ function parseDraftNumber(val: string): number | null | 'invalid' {
   return Number(num.toFixed(2));
 }
 
+function sanitizeScore(value: unknown): number | null | 'invalid' {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return 'invalid';
+  }
+  if (value < 0 || value > 100) {
+    return 'invalid';
+  }
+  return Number(value.toFixed(2));
+}
+
+function normalizeWhitespace(value: string): string {
+  return value.replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function parseCsvLine(line: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current);
+  return result;
+}
+
+function mapCsvHeaderToKey(header: string): AssessmentKey | 'studentId' | null {
+  const norm = normalizeWhitespace(header)
+    .toUpperCase()
+    .replace(/[._]/g, ' ')
+    .replace(/\s+/g, ' ');
+  if (
+    norm === 'NO PEND' ||
+    norm === 'NO. PEND' ||
+    norm === 'STUDENT ID' ||
+    norm === 'MATRIC NO' ||
+    norm === 'ID'
+  ) {
+    return 'studentId';
+  }
+  if (norm === 'QUIZ 1' || norm === 'QUIZ1' || norm === 'Q1') return 'quiz1';
+  if (norm === 'QUIZ 2' || norm === 'QUIZ2' || norm === 'Q2') return 'quiz2';
+  if (norm === 'TEST' || norm === 'TEST 1') return 'test';
+  if (
+    norm === 'PRACTICAL WORK 1' ||
+    norm === 'PRACTICAL 1' ||
+    norm === 'PW 1' ||
+    norm === 'PW1'
+  ) {
+    return 'pw1';
+  }
+  if (
+    norm === 'PRACTICAL WORK 2' ||
+    norm === 'PRACTICAL 2' ||
+    norm === 'PW 2' ||
+    norm === 'PW2'
+  ) {
+    return 'pw2';
+  }
+  if (norm === 'MINI PROJECT' || norm === 'MINIPROJECT' || norm === 'PROJECT') {
+    return 'miniProject';
+  }
+  return null;
+}
+
+function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
 export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
-  lecturerToken,
-  onLecturerAuthenticated,
+  authReady,
+  lecturerUser,
   onPreviewStudent,
 }) => {
-  const [authStatusLoading, setAuthStatusLoading] = useState(!lecturerToken);
-  const [authMode, setAuthMode] = useState<'env' | 'claimed' | 'unclaimed'>('claimed');
-  const [passcode, setPasscode] = useState('');
-  const [confirmPasscode, setConfirmPasscode] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const [students, setStudents] = useState<StudentResultSummary[]>([]);
+  const [slipIdMap, setSlipIdMap] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<DraftMap>({});
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [classFilter, setClassFilter] = useState<'ALL' | 'DIT2D' | 'DIT2F'>('ALL');
@@ -79,125 +191,176 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
   const [selectedScoreColIndex, setSelectedScoreColIndex] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    if (lecturerToken) {
-      setAuthStatusLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setAuthStatusLoading(true);
-    fetch('/api/lecturer/auth-status')
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled && data?.mode) {
-          setAuthMode(data.mode);
-        }
-      })
-      .catch(() => {
-        // Keep default claimed mode on transient fetch failure
-      })
-      .finally(() => {
-        if (!cancelled) setAuthStatusLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [lecturerToken]);
+  const isAuthorized = Boolean(
+    lecturerUser &&
+      lecturerUser.emailVerified &&
+      lecturerUser.email?.trim().toLowerCase() === AUTHORIZED_LECTURER_EMAIL
+  );
 
+  // Enforce authorized lecturer account if another Google account signed in
   useEffect(() => {
-    if (!lecturerToken) return;
+    if (!authReady || !lecturerUser) return;
+    if (!isAuthorized) {
+      const signedInEmail = lecturerUser.email || 'unknown account';
+      void signOut(auth).catch(() => undefined);
+      setAuthError(
+        `Access is restricted to ${AUTHORIZED_LECTURER_EMAIL}. You signed in as ${signedInEmail}.`
+      );
+    }
+  }, [authReady, lecturerUser, isAuthorized]);
+
+  // Load roster from backend + marks from Firestore once authorized
+  useEffect(() => {
+    if (!authReady || !isAuthorized || !lecturerUser) return;
     let cancelled = false;
-    setLoadingStudents(true);
-    fetch('/api/lecturer/students', {
-      headers: { Authorization: `Bearer ${lecturerToken}` },
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.error || 'Failed to load student gradebook.');
+
+    async function loadGradebookFromFirestore() {
+      setLoadingStudents(true);
+      setBannerMessage(null);
+      try {
+        // Ensure lecturer admin record exists in /admins/{uid}
+        const adminPath = `admins/${lecturerUser!.uid}`;
+        try {
+          const adminRef = doc(db, 'admins', lecturerUser!.uid);
+          const adminSnap = await getDoc(adminRef);
+          if (!adminSnap.exists()) {
+            await setDoc(adminRef, {
+              email: lecturerUser!.email,
+              role: 'lecturer',
+              createdAt: serverTimestamp(),
+            });
+          }
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, adminPath);
         }
-        return res.json();
-      })
-      .then((data) => {
+
+        const idToken = await lecturerUser!.getIdToken();
+        const rosterRes = await fetch('/api/lecturer/roster', {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (!rosterRes.ok) {
+          const errBody = await rosterRes.json().catch(() => ({}));
+          throw new Error(errBody.error || 'Failed to load student roster.');
+        }
+
+        const rosterData = (await rosterRes.json()) as { roster?: RosterEntry[] };
+        const roster = rosterData.roster || [];
+
+        const slipEntries = await Promise.all(
+          roster.map(async (entry) => ({
+            studentId: entry.studentId,
+            slipId: await computeSlipId(entry.studentId, entry.email),
+          }))
+        );
+        const nextSlipMap: Record<string, string> = {};
+        for (const item of slipEntries) {
+          nextSlipMap[item.studentId] = item.slipId;
+        }
+
+        const slipDocsById = new Map<
+          string,
+          { marks: StudentMarks; updatedAt: string | null }
+        >();
+        try {
+          const slipsQuery = query(collection(db, 'gradeSlips'), limit(200));
+          const snapshot = await getDocs(slipsQuery);
+          snapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            const cleanMarks = createEmptyMarks();
+            for (const def of ASSESSMENT_DEFINITIONS) {
+              const s = sanitizeScore(data[def.key]);
+              cleanMarks[def.key] = s === 'invalid' ? null : s;
+            }
+            const rawUpdatedAt = data.updatedAt;
+            const updatedAt =
+              rawUpdatedAt && typeof rawUpdatedAt.toDate === 'function'
+                ? rawUpdatedAt.toDate().toISOString()
+                : typeof rawUpdatedAt === 'string'
+                  ? rawUpdatedAt
+                  : null;
+            slipDocsById.set(docSnap.id, { marks: cleanMarks, updatedAt });
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, 'gradeSlips');
+        }
+
         if (cancelled) return;
-        const list: StudentResultSummary[] = data.students || [];
-        setStudents(list);
+
+        const summaries: StudentResultSummary[] = roster.map((entry) => {
+          const slipId = nextSlipMap[entry.studentId];
+          const saved = slipDocsById.get(slipId);
+          return computeStudentSummary({
+            studentId: entry.studentId,
+            name: entry.name,
+            classGroup: entry.classGroup,
+            email: entry.email,
+            marks: saved ? saved.marks : createEmptyMarks(),
+            updatedAt: saved ? saved.updatedAt : null,
+          });
+        });
+
         const initialDrafts: DraftMap = {};
-        for (const s of list) {
+        for (const s of summaries) {
           initialDrafts[s.studentId] = studentToDraft(s);
         }
+
+        setSlipIdMap(nextSlipMap);
+        setStudents(summaries);
         setDrafts(initialDrafts);
-      })
-      .catch((err: Error) => {
+      } catch (err) {
         if (!cancelled) {
-          setBannerMessage({ type: 'error', text: err.message });
+          setBannerMessage({
+            type: 'error',
+            text:
+              err instanceof Error
+                ? err.message
+                : 'Unable to load gradebook from Firestore.',
+          });
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingStudents(false);
-      });
+      } finally {
+        if (!cancelled) {
+          setLoadingStudents(false);
+        }
+      }
+    }
+
+    void loadGradebookFromFirestore();
+
     return () => {
       cancelled = true;
     };
-  }, [lecturerToken]);
+  }, [authReady, isAuthorized, lecturerUser]);
 
-  async function handleAuthSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleGoogleSignIn() {
     setAuthError(null);
-
-    if (authMode === 'unclaimed') {
-      if (passcode.trim().length < 6) {
-        setAuthError('Passcode must be at least 6 characters long.');
-        return;
-      }
-      if (passcode !== confirmPasscode) {
-        setAuthError('Passcodes do not match.');
-        return;
-      }
-      setAuthSubmitting(true);
-      try {
-        const res = await fetch('/api/lecturer/setup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ passcode: passcode.trim() }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setAuthError(data.error || 'Unable to save passcode.');
-          return;
-        }
-        setPasscode('');
-        setConfirmPasscode('');
-        onLecturerAuthenticated(data.token);
-      } catch {
-        setAuthError('Network error during setup.');
-      } finally {
-        setAuthSubmitting(false);
-      }
-      return;
-    }
-
-    if (!passcode.trim()) {
-      setAuthError('Please enter your lecturer passcode.');
-      return;
-    }
-
     setAuthSubmitting(true);
     try {
-      const res = await fetch('/api/lecturer/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode: passcode.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAuthError(data.error || 'Incorrect lecturer passcode.');
-        return;
+      const credential = await signInWithPopup(auth, googleProvider);
+      const email = credential.user.email?.trim().toLowerCase();
+      if (!credential.user.emailVerified || email !== AUTHORIZED_LECTURER_EMAIL) {
+        await signOut(auth).catch(() => undefined);
+        setAuthError(
+          `Access is restricted to ${AUTHORIZED_LECTURER_EMAIL}. You signed in as ${
+            credential.user.email || 'another account'
+          }.`
+        );
       }
-      setPasscode('');
-      onLecturerAuthenticated(data.token);
-    } catch {
-      setAuthError('Network error while signing in.');
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Sign-in popup was closed before completing.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `Domain "${window.location.hostname}" is not yet authorized in Firebase Authentication. Add "${window.location.hostname}" in Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else {
+        setAuthError(
+          err instanceof Error ? err.message : 'Unable to sign in with Google.'
+        );
+      }
     } finally {
       setAuthSubmitting(false);
     }
@@ -274,8 +437,62 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
     };
   }, [students]);
 
+  async function saveUpdatesToFirestore(
+    updates: Array<{ studentId: string; marks: StudentMarks }>
+  ): Promise<StudentResultSummary[]> {
+    if (!lecturerUser || updates.length === 0) return students;
+
+    const batch = writeBatch(db);
+    const updatesById = new Map<string, StudentMarks>();
+
+    for (const item of updates) {
+      const slipId = slipIdMap[item.studentId];
+      if (!slipId) continue;
+      updatesById.set(item.studentId, item.marks);
+      batch.set(doc(db, 'gradeSlips', slipId), {
+        quiz1: item.marks.quiz1,
+        quiz2: item.marks.quiz2,
+        test: item.marks.test,
+        pw1: item.marks.pw1,
+        pw2: item.marks.pw2,
+        miniProject: item.marks.miniProject,
+        updatedAt: serverTimestamp(),
+        updatedBy: lecturerUser.uid,
+      });
+    }
+
+    try {
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'gradeSlips');
+    }
+
+    const nowIso = new Date().toISOString();
+    const nextStudents = students.map((student) => {
+      const nextMarks = updatesById.get(student.studentId);
+      if (!nextMarks) return student;
+      return computeStudentSummary({
+        studentId: student.studentId,
+        name: student.name,
+        classGroup: student.classGroup,
+        email: student.email,
+        marks: nextMarks,
+        updatedAt: nowIso,
+      });
+    });
+
+    const nextDrafts: DraftMap = {};
+    for (const s of nextStudents) {
+      nextDrafts[s.studentId] = studentToDraft(s);
+    }
+
+    setStudents(nextStudents);
+    setDrafts(nextDrafts);
+    return nextStudents;
+  }
+
   async function handleSaveAll() {
-    if (!lecturerToken || dirtyStudentIds.size === 0) return;
+    if (!isAuthorized || dirtyStudentIds.size === 0) return;
     setBannerMessage(null);
 
     const updates: Array<{ studentId: string; marks: StudentMarks }> = [];
@@ -299,116 +516,246 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
 
     setSaving(true);
     try {
-      const res = await fetch('/api/lecturer/marks', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${lecturerToken}`,
-        },
-        body: JSON.stringify({ updates }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setBannerMessage({
-          type: 'error',
-          text: data.error || 'Failed to save marks.',
-        });
-        return;
-      }
-
-      const updatedList: StudentResultSummary[] = data.students || [];
-      setStudents(updatedList);
-      const nextDrafts: DraftMap = {};
-      for (const s of updatedList) {
-        nextDrafts[s.studentId] = studentToDraft(s);
-      }
-      setDrafts(nextDrafts);
+      await saveUpdatesToFirestore(updates);
       setBannerMessage({
         type: 'success',
-        text: `Saved marks for ${data.updatedCount} student${data.updatedCount === 1 ? '' : 's'}.`,
+        text: `Saved marks for ${updates.length} student${updates.length === 1 ? '' : 's'} to Firestore.`,
       });
-    } catch {
+    } catch (err) {
       setBannerMessage({
         type: 'error',
-        text: 'Network error while saving marks.',
+        text: err instanceof Error ? err.message : 'Failed to save marks to Firestore.',
       });
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleDownloadCsv(templateOnly: boolean) {
-    if (!lecturerToken) return;
+  function handleDownloadCsv(templateOnly: boolean) {
     setBannerMessage(null);
-    try {
-      const url = templateOnly
-        ? '/api/lecturer/export-csv?template=1'
-        : '/api/lecturer/export-csv';
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${lecturerToken}` },
+    let csv = '';
+    if (templateOnly) {
+      const header = [
+        'NO. PEND',
+        'NAMA PELAJAR',
+        'KELAS',
+        'QUIZ 1',
+        'QUIZ 2',
+        'TEST',
+        'PRACTICAL WORK 1',
+        'PRACTICAL WORK 2',
+        'MINI PROJECT',
+      ];
+      const rows = students.map((s) => {
+        const byKey = new Map(s.assessments.map((a) => [a.key, a.rawScore]));
+        return [
+          s.studentId,
+          s.name,
+          s.classGroup,
+          byKey.get('quiz1') ?? '',
+          byKey.get('quiz2') ?? '',
+          byKey.get('test') ?? '',
+          byKey.get('pw1') ?? '',
+          byKey.get('pw2') ?? '',
+          byKey.get('miniProject') ?? '',
+        ]
+          .map(escapeCsvCell)
+          .join(',');
       });
-      if (!res.ok) {
-        setBannerMessage({ type: 'error', text: 'Failed to export CSV file.' });
-        return;
-      }
-      const blob = await res.blob();
-      const downloadUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = downloadUrl;
-      anchor.download = templateOnly
-        ? 'DFC20283_Marks_Template.csv'
-        : 'DFC20283_Continuous_Assessment_Results.csv';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(downloadUrl);
-    } catch {
-      setBannerMessage({ type: 'error', text: 'Unable to download CSV file.' });
+      csv = [header.join(','), ...rows].join('\r\n');
+    } else {
+      const header = [
+        'NO. PEND',
+        'NAMA PELAJAR',
+        'KELAS',
+        'EMAIL',
+        'QUIZ 1 (/100)',
+        'QUIZ 1 (/5)',
+        'QUIZ 2 (/100)',
+        'QUIZ 2 (/5)',
+        'TEST (/100)',
+        'TEST (/15)',
+        'PRACTICAL WORK 1 (/100)',
+        'PRACTICAL WORK 1 (/10)',
+        'PRACTICAL WORK 2 (/100)',
+        'PRACTICAL WORK 2 (/10)',
+        'MINI PROJECT (/100)',
+        'MINI PROJECT (/25)',
+        'TOTAL CA (/70)',
+      ];
+      const rows = students.map((s) => {
+        const byKey = new Map(s.assessments.map((a) => [a.key, a]));
+        const q1 = byKey.get('quiz1');
+        const q2 = byKey.get('quiz2');
+        const t = byKey.get('test');
+        const p1 = byKey.get('pw1');
+        const p2 = byKey.get('pw2');
+        const mp = byKey.get('miniProject');
+
+        return [
+          s.studentId,
+          s.name,
+          s.classGroup,
+          s.email,
+          q1?.rawScore ?? '',
+          q1?.weightedScore ?? '',
+          q2?.rawScore ?? '',
+          q2?.weightedScore ?? '',
+          t?.rawScore ?? '',
+          t?.weightedScore ?? '',
+          p1?.rawScore ?? '',
+          p1?.weightedScore ?? '',
+          p2?.rawScore ?? '',
+          p2?.weightedScore ?? '',
+          mp?.rawScore ?? '',
+          mp?.weightedScore ?? '',
+          s.totalWeighted,
+        ]
+          .map(escapeCsvCell)
+          .join(',');
+      });
+      csv = [header.join(','), ...rows].join('\r\n');
     }
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const downloadUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = downloadUrl;
+    anchor.download = templateOnly
+      ? 'DFC20283_Marks_Template.csv'
+      : 'DFC20283_Continuous_Assessment_Results.csv';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(downloadUrl);
   }
 
   async function runCsvImport(csvText: string) {
-    if (!lecturerToken || !csvText.trim()) return;
+    if (!isAuthorized || !csvText.trim()) return;
     setBannerMessage(null);
+
+    const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    if (lines.length < 2) {
+      setBannerMessage({
+        type: 'error',
+        text: 'CSV must include a header row and at least one student row.',
+      });
+      return;
+    }
+
+    let headerIndex = -1;
+    let colMapping: Array<AssessmentKey | 'studentId' | null> = [];
+
+    for (let i = 0; i < Math.min(lines.length, 15); i += 1) {
+      const cols = parseCsvLine(lines[i]);
+      const mapped = cols.map((c) => mapCsvHeaderToKey(c));
+      if (mapped.includes('studentId')) {
+        headerIndex = i;
+        colMapping = mapped;
+        break;
+      }
+    }
+
+    if (headerIndex === -1) {
+      setBannerMessage({
+        type: 'error',
+        text: 'Could not find a Student ID ("NO. PEND" or "Student ID") column in the CSV header.',
+      });
+      return;
+    }
+
+    const hasAnyAssessmentCol = colMapping.some(
+      (m) => m !== null && m !== 'studentId'
+    );
+    if (!hasAnyAssessmentCol) {
+      setBannerMessage({
+        type: 'error',
+        text: 'Could not find any assessment columns (Quiz 1, Quiz 2, Test, Practical Work 1, Practical Work 2, Mini Project).',
+      });
+      return;
+    }
+
+    const idColIndex = colMapping.indexOf('studentId');
+    const studentById = new Map(students.map((s) => [s.studentId, s]));
+    const updates: Array<{ studentId: string; marks: StudentMarks }> = [];
+    const errors: string[] = [];
+
+    for (let r = headerIndex + 1; r < lines.length; r += 1) {
+      const cols = parseCsvLine(lines[r]);
+      const studentId = normalizeWhitespace(cols[idColIndex] ?? '').toUpperCase();
+      if (!studentId) continue;
+
+      const existingStudent = studentById.get(studentId);
+      if (!existingStudent) continue;
+
+      let rowChanged = false;
+      const nextMarks = createEmptyMarks();
+      for (const item of existingStudent.assessments) {
+        nextMarks[item.key] = item.rawScore;
+      }
+
+      for (let c = 0; c < colMapping.length; c += 1) {
+        const key = colMapping[c];
+        if (!key || key === 'studentId') continue;
+
+        const cellRaw = normalizeWhitespace(cols[c] ?? '');
+        if (cellRaw === '') continue;
+        if (
+          cellRaw === '-' ||
+          cellRaw.toUpperCase() === 'CLEAR' ||
+          cellRaw.toUpperCase() === 'NULL'
+        ) {
+          nextMarks[key] = null;
+          rowChanged = true;
+          continue;
+        }
+
+        const num = Number(cellRaw);
+        const sanitized = sanitizeScore(num);
+        if (sanitized === 'invalid') {
+          errors.push(
+            `Row ${r + 1} (${studentId}): "${cellRaw}" is not a valid mark (0–100).`
+          );
+        } else {
+          nextMarks[key] = sanitized;
+          rowChanged = true;
+        }
+      }
+
+      if (rowChanged) {
+        updates.push({ studentId, marks: nextMarks });
+      }
+    }
+
+    if (updates.length === 0) {
+      setBannerMessage({
+        type: 'error',
+        text:
+          errors.length > 0
+            ? errors[0]
+            : 'No matching student marks were found to import.',
+      });
+      return;
+    }
+
     setImporting(true);
     try {
-      const res = await fetch('/api/lecturer/import-csv', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${lecturerToken}`,
-        },
-        body: JSON.stringify({ csvText }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setBannerMessage({
-          type: 'error',
-          text: data.error || 'CSV import failed.',
-        });
-        return;
-      }
-
-      const updatedList: StudentResultSummary[] = data.students || [];
-      setStudents(updatedList);
-      const nextDrafts: DraftMap = {};
-      for (const s of updatedList) {
-        nextDrafts[s.studentId] = studentToDraft(s);
-      }
-      setDrafts(nextDrafts);
+      await saveUpdatesToFirestore(updates);
       setCsvPasteText('');
       setShowImportPanel(false);
-
       const extraNote =
-        data.errors?.length > 0
-          ? ` (${data.errors.length} row issue${data.errors.length === 1 ? '' : 's'} skipped: ${data.errors[0]})`
+        errors.length > 0
+          ? ` (${errors.length} row issue${errors.length === 1 ? '' : 's'} skipped: ${errors[0]})`
           : '';
       setBannerMessage({
-        type: data.errors?.length > 0 ? 'error' : 'success',
-        text: `Imported marks for ${data.updatedCount} student${data.updatedCount === 1 ? '' : 's'}.${extraNote}`,
+        type: errors.length > 0 ? 'error' : 'success',
+        text: `Imported and saved marks for ${updates.length} student${updates.length === 1 ? '' : 's'} in Firestore.${extraNote}`,
       });
-    } catch {
-      setBannerMessage({ type: 'error', text: 'Network error during CSV import.' });
+    } catch (err) {
+      setBannerMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to save imported CSV marks.',
+      });
     } finally {
       setImporting(false);
     }
@@ -483,39 +830,36 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
   }, [activeWorkbookSheet, selectedScoreColIndex, students]);
 
   async function applyWorkbookImport() {
-    if (!lecturerToken || matchedWorkbookUpdates.length === 0) return;
+    if (!isAuthorized || matchedWorkbookUpdates.length === 0) return;
     setBannerMessage(null);
-    setImporting(true);
-    try {
-      const updates = matchedWorkbookUpdates.map((item) => ({
-        studentId: item.studentId,
-        marks: { [selectedAssessmentKey]: item.mark },
-      }));
 
-      const res = await fetch('/api/lecturer/marks', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${lecturerToken}`,
-        },
-        body: JSON.stringify({ updates }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
+    const studentById = new Map(students.map((s) => [s.studentId, s]));
+    const updates: Array<{ studentId: string; marks: StudentMarks }> = [];
+
+    for (const item of matchedWorkbookUpdates) {
+      const existingStudent = studentById.get(item.studentId);
+      if (!existingStudent) continue;
+      const sanitized = sanitizeScore(item.mark);
+      if (sanitized === 'invalid') {
         setBannerMessage({
           type: 'error',
-          text: data.error || 'Failed to import workbook marks.',
+          text: `Invalid score (${item.mark}) for ${item.studentId}. Scores must be between 0 and 100.`,
         });
         return;
       }
-
-      const updatedList: StudentResultSummary[] = data.students || [];
-      setStudents(updatedList);
-      const nextDrafts: DraftMap = {};
-      for (const s of updatedList) {
-        nextDrafts[s.studentId] = studentToDraft(s);
+      const nextMarks = createEmptyMarks();
+      for (const a of existingStudent.assessments) {
+        nextMarks[a.key] = a.rawScore;
       }
-      setDrafts(nextDrafts);
+      nextMarks[selectedAssessmentKey] = sanitized;
+      updates.push({ studentId: item.studentId, marks: nextMarks });
+    }
+
+    if (updates.length === 0) return;
+
+    setImporting(true);
+    try {
+      await saveUpdatesToFirestore(updates);
       setWorkbookSheets([]);
       setShowImportPanel(false);
       const assessmentLabel =
@@ -523,12 +867,15 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
         selectedAssessmentKey;
       setBannerMessage({
         type: 'success',
-        text: `Imported ${assessmentLabel} marks for ${data.updatedCount} student${data.updatedCount === 1 ? '' : 's'} from sheet "${selectedSheetName}".`,
+        text: `Imported and saved ${assessmentLabel} marks for ${updates.length} student${updates.length === 1 ? '' : 's'} from sheet "${selectedSheetName}" to Firestore.`,
       });
-    } catch {
+    } catch (err) {
       setBannerMessage({
         type: 'error',
-        text: 'Network error while importing workbook marks.',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Failed to save workbook marks to Firestore.',
       });
     } finally {
       setImporting(false);
@@ -553,7 +900,7 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
     });
   }
 
-  if (!lecturerToken) {
+  if (!authReady || !isAuthorized) {
     return (
       <main className="bg-gray-100 py-12 lg:py-20">
         <div className="mx-auto max-w-xl px-4 sm:px-6">
@@ -566,63 +913,23 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
             </div>
 
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-              {authMode === 'unclaimed'
-                ? 'Set Up Lecturer Gradebook Passcode'
-                : 'Lecturer Gradebook Sign In'}
+              Lecturer Gradebook Sign In
             </h1>
 
             <p className="mt-2 text-sm leading-relaxed text-gray-600">
-              {authMode === 'unclaimed'
-                ? 'Create a passcode to protect the class gradebook for DIT2D and DIT2F. You will use this passcode to enter, import, and publish assessment marks.'
-                : 'Enter your lecturer passcode to manage continuous assessment marks for DIT2D and DIT2F.'}
+              Sign in with your authorized Google lecturer account (
+              <span className="font-mono font-semibold text-gray-900">
+                {AUTHORIZED_LECTURER_EMAIL}
+              </span>
+              ) to import, edit, and permanently save assessment marks in Firestore.
             </p>
 
-            {authStatusLoading ? (
+            {!authReady ? (
               <div className="mt-6 py-8 text-center text-sm font-medium text-gray-500">
-                Checking gradebook configuration...
+                Initializing authentication...
               </div>
             ) : (
-              <form onSubmit={handleAuthSubmit} className="mt-6 space-y-5">
-                <div>
-                  <label
-                    htmlFor="lecturer-passcode"
-                    className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-2"
-                  >
-                    {authMode === 'unclaimed' ? 'New Lecturer Passcode' : 'Passcode'}
-                  </label>
-                  <input
-                    id="lecturer-passcode"
-                    type="password"
-                    autoComplete={authMode === 'unclaimed' ? 'new-password' : 'current-password'}
-                    value={passcode}
-                    onChange={(e) => setPasscode(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    className="w-full h-12 rounded-md border-2 border-transparent bg-gray-100 px-4 text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-colors duration-150"
-                    required
-                  />
-                </div>
-
-                {authMode === 'unclaimed' && (
-                  <div>
-                    <label
-                      htmlFor="lecturer-passcode-confirm"
-                      className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-2"
-                    >
-                      Confirm Passcode
-                    </label>
-                    <input
-                      id="lecturer-passcode-confirm"
-                      type="password"
-                      autoComplete="new-password"
-                      value={confirmPasscode}
-                      onChange={(e) => setConfirmPasscode(e.target.value)}
-                      placeholder="Re-enter passcode"
-                      className="w-full h-12 rounded-md border-2 border-transparent bg-gray-100 px-4 text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-colors duration-150"
-                      required
-                    />
-                  </div>
-                )}
-
+              <div className="mt-6 space-y-5">
                 {authError && (
                   <div
                     role="alert"
@@ -634,17 +941,16 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
                 )}
 
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={() => void handleGoogleSignIn()}
                   disabled={authSubmitting}
-                  className="w-full h-14 rounded-md bg-blue-600 px-6 text-base font-bold text-white hover:bg-blue-700 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 disabled:opacity-60 transition-all duration-200"
+                  className="flex w-full h-14 items-center justify-center gap-3 rounded-md bg-blue-600 px-6 text-base font-bold text-white hover:bg-blue-700 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 disabled:opacity-60 transition-all duration-200"
                 >
-                  {authSubmitting
-                    ? 'Verifying...'
-                    : authMode === 'unclaimed'
-                      ? 'Save Passcode & Open Gradebook'
-                      : 'Open Gradebook'}
+                  <span>
+                    {authSubmitting ? 'Signing in...' : 'Sign in with Google'}
+                  </span>
                 </button>
-              </form>
+              </div>
             )}
           </div>
         </div>
@@ -705,7 +1011,7 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
 
               <button
                 type="button"
-                onClick={handleSaveAll}
+                onClick={() => void handleSaveAll()}
                 disabled={saving || dirtyStudentIds.size === 0}
                 className="inline-flex h-11 items-center gap-2 rounded-md bg-emerald-500 px-5 text-xs font-bold text-white whitespace-nowrap shrink-0 hover:bg-emerald-600 hover:scale-105 disabled:bg-white/20 disabled:text-blue-100 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-all duration-200"
               >
@@ -778,7 +1084,7 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
                 {dirtyStudentIds.size}
               </p>
               <p className="mt-1 text-xs font-medium text-gray-500">
-                {dirtyStudentIds.size > 0 ? 'Unsaved student rows' : 'Gradebook up to date'}
+                {dirtyStudentIds.size > 0 ? 'Unsaved student rows' : 'Synced with Firestore'}
               </p>
             </div>
           </div>
@@ -812,7 +1118,7 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
                   </h2>
                   <p className="mt-0.5 text-xs text-gray-600">
                     Choose your <span className="font-mono font-bold">.xlsx</span> workbook (e.g. containing the QUIZ 1 sheet)
-                    or upload/paste a <span className="font-mono font-bold">.csv</span> file.
+                    or upload/paste a <span className="font-mono font-bold">.csv</span> file. Imported marks are saved permanently in Firestore.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -820,7 +1126,7 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
                     ref={fileInputRef}
                     type="file"
                     accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                    onChange={handleFileSelected}
+                    onChange={(e) => void handleFileSelected(e)}
                     className="hidden"
                   />
                   <button
@@ -937,12 +1243,12 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
                     <button
                       type="button"
                       disabled={importing || matchedWorkbookUpdates.length === 0}
-                      onClick={applyWorkbookImport}
+                      onClick={() => void applyWorkbookImport()}
                       className="h-10 rounded-md bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
                     >
                       {importing
                         ? 'Importing...'
-                        : `Import ${matchedWorkbookUpdates.length} Marks`}
+                        : `Import & Save ${matchedWorkbookUpdates.length} Marks`}
                     </button>
                   </div>
                 </div>
@@ -967,10 +1273,10 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
                     <button
                       type="button"
                       disabled={importing || !csvPasteText.trim()}
-                      onClick={() => runCsvImport(csvPasteText)}
+                      onClick={() => void runCsvImport(csvPasteText)}
                       className="h-10 rounded-md bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
                     >
-                      {importing ? 'Importing...' : 'Apply Imported Marks'}
+                      {importing ? 'Importing...' : 'Apply & Save Imported Marks'}
                     </button>
                   </div>
                 </>
@@ -1026,7 +1332,7 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
           <div className="rounded-lg bg-white p-2 sm:p-4 overflow-hidden">
             {loadingStudents ? (
               <div className="p-10 text-center text-sm font-medium text-gray-500">
-                Loading student roster and marks...
+                Loading student roster and Firestore gradebook...
               </div>
             ) : filteredStudents.length === 0 ? (
               <div className="p-10 text-center text-sm font-medium text-gray-500">
