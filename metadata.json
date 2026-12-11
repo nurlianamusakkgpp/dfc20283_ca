@@ -1,0 +1,6 @@
+{
+  "name": "DFC20283 Assessment Portal",
+  "description": "Student assessment results and continuous assessment gradebook portal for DFC20283 Database Fundamentals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
