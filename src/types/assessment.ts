@@ -72,7 +72,6 @@ export const COURSE_INFO = {
   code: 'DFC20283',
   title: 'Database Fundamentals',
   session: '2:2026/2027',
-  section: 'S4',
   lecturer: 'Nurliana Binti Musa',
 } as const;
 

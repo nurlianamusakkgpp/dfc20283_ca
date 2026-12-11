@@ -12,7 +12,7 @@ import {
 
 export default function App() {
   const [activeRoute, setActiveRoute] = useState<ActiveRoute>('student-login');
-  // Tokens stay strictly in React memory (never persisted in localStorage/sessionStorage)
+  // Auth tokens stay strictly in React memory (never persisted in localStorage/sessionStorage)
   const [studentToken, setStudentToken] = useState<string | null>(null);
   const [studentResult, setStudentResult] = useState<StudentResultSummary | null>(null);
 
@@ -51,7 +51,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-white text-gray-900">
       <TopBar
         activeRoute={activeRoute}
         isStudentAuthenticated={Boolean(studentToken && studentResult)}
@@ -98,13 +98,19 @@ export default function App() {
         )}
       </div>
 
-      <footer className="no-print border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 text-xs text-slate-500 sm:px-6 lg:px-8">
-          <span>
-            {COURSE_INFO.code} {COURSE_INFO.title} · Session {COURSE_INFO.session} · Section{' '}
-            {COURSE_INFO.section}
+      <footer className="no-print bg-gray-900 text-gray-300">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-bold text-white">
+              {COURSE_INFO.code} {COURSE_INFO.title}
+            </span>
+            <span aria-hidden="true" className="text-gray-600">·</span>
+            <span>Session {COURSE_INFO.session}</span>
+          </div>
+
+          <span className="text-gray-400">
+            Lecturer: {COURSE_INFO.lecturer}
           </span>
-          <span>Course Lecturer: {COURSE_INFO.lecturer}</span>
         </div>
       </footer>
     </div>

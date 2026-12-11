@@ -28,8 +28,8 @@ export const TopBar: React.FC<TopBarProps> = ({
     activeRoute === 'sample-preview';
 
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
+    <header className="no-print sticky top-0 z-30 bg-white border-b-2 border-gray-100">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line Brand Title */}
         <button
           type="button"
@@ -42,7 +42,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   : 'student-login'
             )
           }
-          className="font-display text-left text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded-sm transition-colors sm:text-lg"
+          className="text-left text-lg font-extrabold tracking-tight text-gray-900 whitespace-nowrap shrink-0 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 rounded-md transition-colors duration-200 sm:text-xl"
         >
           DFC20283 Assessment Portal
         </button>
@@ -50,19 +50,19 @@ export const TopBar: React.FC<TopBarProps> = ({
         {/* Zone 2: Concise single-line nav links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+          className="hidden md:flex items-center gap-6 text-sm font-semibold text-gray-600"
         >
           {isStudentAuthenticated ? (
             <>
               <a
                 href="#assessment-cards"
-                className="whitespace-nowrap shrink-0 hover:text-slate-900 hover:underline underline-offset-4 transition-colors"
+                className="whitespace-nowrap shrink-0 hover:text-gray-900 hover:underline underline-offset-4 transition-colors duration-200"
               >
                 Assessment Cards
               </a>
               <a
                 href="#score-breakdown"
-                className="whitespace-nowrap shrink-0 hover:text-slate-900 hover:underline underline-offset-4 transition-colors"
+                className="whitespace-nowrap shrink-0 hover:text-gray-900 hover:underline underline-offset-4 transition-colors duration-200"
               >
                 Score Breakdown
               </a>
@@ -72,8 +72,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('lecturer-portal')}
-                className={`whitespace-nowrap shrink-0 hover:text-slate-900 hover:underline underline-offset-4 transition-colors ${
-                  activeRoute === 'lecturer-portal' ? 'text-slate-900 font-semibold' : ''
+                className={`whitespace-nowrap shrink-0 hover:text-gray-900 hover:underline underline-offset-4 transition-colors duration-200 ${
+                  activeRoute === 'lecturer-portal' ? 'text-blue-600' : ''
                 }`}
               >
                 Gradebook
@@ -81,8 +81,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('sample-preview')}
-                className={`whitespace-nowrap shrink-0 hover:text-slate-900 hover:underline underline-offset-4 transition-colors ${
-                  activeRoute === 'sample-preview' ? 'text-slate-900 font-semibold' : ''
+                className={`whitespace-nowrap shrink-0 hover:text-gray-900 hover:underline underline-offset-4 transition-colors duration-200 ${
+                  activeRoute === 'sample-preview' ? 'text-blue-600' : ''
                 }`}
               >
                 Sample Card View
@@ -93,8 +93,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('student-login')}
-                className={`whitespace-nowrap shrink-0 hover:text-slate-900 hover:underline underline-offset-4 transition-colors ${
-                  activeRoute === 'student-login' ? 'text-slate-900 font-semibold' : ''
+                className={`whitespace-nowrap shrink-0 hover:text-gray-900 hover:underline underline-offset-4 transition-colors duration-200 ${
+                  activeRoute === 'student-login' ? 'text-blue-600' : ''
                 }`}
               >
                 Student Login
@@ -102,8 +102,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('sample-preview')}
-                className={`whitespace-nowrap shrink-0 hover:text-slate-900 hover:underline underline-offset-4 transition-colors ${
-                  activeRoute === 'sample-preview' ? 'text-slate-900 font-semibold' : ''
+                className={`whitespace-nowrap shrink-0 hover:text-gray-900 hover:underline underline-offset-4 transition-colors duration-200 ${
+                  activeRoute === 'sample-preview' ? 'text-blue-600' : ''
                 }`}
               >
                 Sample Preview
@@ -111,8 +111,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('lecturer-portal')}
-                className={`whitespace-nowrap shrink-0 hover:text-slate-900 hover:underline underline-offset-4 transition-colors ${
-                  activeRoute === 'lecturer-portal' ? 'text-slate-900 font-semibold' : ''
+                className={`whitespace-nowrap shrink-0 hover:text-gray-900 hover:underline underline-offset-4 transition-colors duration-200 ${
+                  activeRoute === 'lecturer-portal' ? 'text-blue-600' : ''
                 }`}
               >
                 Lecturer Portal
@@ -121,13 +121,13 @@ export const TopBar: React.FC<TopBarProps> = ({
           )}
         </nav>
 
-        {/* Zone 3: Single primary action */}
+        {/* Zone 3: Single flat primary action */}
         <div className="flex items-center shrink-0">
           {showSignOut ? (
             <button
               type="button"
               onClick={onSignOut}
-              className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 whitespace-nowrap shrink-0 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
+              className="h-11 rounded-md bg-gray-100 px-5 text-sm font-semibold text-gray-900 whitespace-nowrap shrink-0 hover:bg-gray-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 transition-all duration-200"
             >
               {activeRoute === 'sample-preview' &&
               !isStudentAuthenticated &&
@@ -139,7 +139,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('student-login')}
-              className="min-h-[40px] rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
+              className="h-11 rounded-md bg-blue-500 px-5 text-sm font-semibold text-white whitespace-nowrap shrink-0 hover:bg-blue-600 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 transition-all duration-200"
             >
               Student Login
             </button>
@@ -147,7 +147,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('lecturer-portal')}
-              className="min-h-[40px] rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
+              className="h-11 rounded-md bg-blue-500 px-5 text-sm font-semibold text-white whitespace-nowrap shrink-0 hover:bg-blue-600 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 transition-all duration-200"
             >
               Lecturer Portal
             </button>

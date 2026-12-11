@@ -555,562 +555,583 @@ export const LecturerPortalView: React.FC<LecturerPortalViewProps> = ({
 
   if (!lecturerToken) {
     return (
-      <main className="mx-auto max-w-xl px-4 py-12 sm:px-6 lg:py-20">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <Lock className="h-3.5 w-3.5 text-blue-700" />
-            <span>{COURSE_INFO.code}</span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <span>{COURSE_INFO.lecturer}</span>
-          </div>
-
-          <h1 className="mt-3 font-display text-2xl font-bold text-slate-900">
-            {authMode === 'unclaimed'
-              ? 'Set Up Lecturer Gradebook Passcode'
-              : 'Lecturer Gradebook Sign In'}
-          </h1>
-
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            {authMode === 'unclaimed'
-              ? 'Create a passcode to protect the class gradebook for DIT2D and DIT2F. You will use this passcode to enter, import, and publish assessment marks.'
-              : 'Enter your lecturer passcode to manage continuous assessment marks for DIT2D and DIT2F.'}
-          </p>
-
-          {authStatusLoading ? (
-            <div className="mt-6 py-8 text-center text-sm text-slate-500">
-              Checking gradebook configuration...
+      <main className="bg-gray-100 py-12 lg:py-20">
+        <div className="mx-auto max-w-xl px-4 sm:px-6">
+          <div className="rounded-lg bg-white p-6 sm:p-8">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600">
+              <Lock className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+              <span>{COURSE_INFO.code}</span>
+              <span aria-hidden="true" className="text-gray-300">·</span>
+              <span className="text-gray-600">{COURSE_INFO.lecturer}</span>
             </div>
-          ) : (
-            <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
-              <div>
-                <label
-                  htmlFor="lecturer-passcode"
-                  className="block text-sm font-medium text-slate-800 mb-1.5"
-                >
-                  {authMode === 'unclaimed' ? 'New Lecturer Passcode' : 'Passcode'}
-                </label>
-                <input
-                  id="lecturer-passcode"
-                  type="password"
-                  autoComplete={authMode === 'unclaimed' ? 'new-password' : 'current-password'}
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20"
-                  required
-                />
-              </div>
 
-              {authMode === 'unclaimed' && (
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+              {authMode === 'unclaimed'
+                ? 'Set Up Lecturer Gradebook Passcode'
+                : 'Lecturer Gradebook Sign In'}
+            </h1>
+
+            <p className="mt-2 text-sm leading-relaxed text-gray-600">
+              {authMode === 'unclaimed'
+                ? 'Create a passcode to protect the class gradebook for DIT2D and DIT2F. You will use this passcode to enter, import, and publish assessment marks.'
+                : 'Enter your lecturer passcode to manage continuous assessment marks for DIT2D and DIT2F.'}
+            </p>
+
+            {authStatusLoading ? (
+              <div className="mt-6 py-8 text-center text-sm font-medium text-gray-500">
+                Checking gradebook configuration...
+              </div>
+            ) : (
+              <form onSubmit={handleAuthSubmit} className="mt-6 space-y-5">
                 <div>
                   <label
-                    htmlFor="lecturer-passcode-confirm"
-                    className="block text-sm font-medium text-slate-800 mb-1.5"
+                    htmlFor="lecturer-passcode"
+                    className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-2"
                   >
-                    Confirm Passcode
+                    {authMode === 'unclaimed' ? 'New Lecturer Passcode' : 'Passcode'}
                   </label>
                   <input
-                    id="lecturer-passcode-confirm"
+                    id="lecturer-passcode"
                     type="password"
-                    autoComplete="new-password"
-                    value={confirmPasscode}
-                    onChange={(e) => setConfirmPasscode(e.target.value)}
-                    placeholder="Re-enter passcode"
-                    className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+                    autoComplete={authMode === 'unclaimed' ? 'new-password' : 'current-password'}
+                    value={passcode}
+                    onChange={(e) => setPasscode(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full h-12 rounded-md border-2 border-transparent bg-gray-100 px-4 text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-colors duration-150"
                     required
                   />
                 </div>
-              )}
 
-              {authError && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+                {authMode === 'unclaimed' && (
+                  <div>
+                    <label
+                      htmlFor="lecturer-passcode-confirm"
+                      className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-2"
+                    >
+                      Confirm Passcode
+                    </label>
+                    <input
+                      id="lecturer-passcode-confirm"
+                      type="password"
+                      autoComplete="new-password"
+                      value={confirmPasscode}
+                      onChange={(e) => setConfirmPasscode(e.target.value)}
+                      placeholder="Re-enter passcode"
+                      className="w-full h-12 rounded-md border-2 border-transparent bg-gray-100 px-4 text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-colors duration-150"
+                      required
+                    />
+                  </div>
+                )}
+
+                {authError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-md bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" strokeWidth={2.5} />
+                    <span>{authError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authSubmitting}
+                  className="w-full h-14 rounded-md bg-blue-600 px-6 text-base font-bold text-white hover:bg-blue-700 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 disabled:opacity-60 transition-all duration-200"
                 >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-                  <span>{authError}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={authSubmitting}
-                className="w-full min-h-[44px] rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:opacity-60 transition-colors"
-              >
-                {authSubmitting
-                  ? 'Verifying...'
-                  : authMode === 'unclaimed'
-                    ? 'Save Passcode & Open Gradebook'
-                    : 'Open Gradebook'}
-              </button>
-            </form>
-          )}
+                  {authSubmitting
+                    ? 'Verifying...'
+                    : authMode === 'unclaimed'
+                      ? 'Save Passcode & Open Gradebook'
+                      : 'Open Gradebook'}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header & Summary Strip */}
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-x-2.5 text-xs font-medium text-slate-500">
-              <span className="font-mono text-blue-700">{COURSE_INFO.code}</span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>{COURSE_INFO.title}</span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>Session {COURSE_INFO.session}</span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>Section {COURSE_INFO.section}</span>
-            </div>
-            <h1 className="mt-1.5 font-display text-2xl font-bold text-slate-900 sm:text-3xl">
-              Continuous Assessment Gradebook
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleDownloadCsv(true)}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" />
-              <span>Marks Template CSV</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowImportPanel((v) => !v)}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
-            >
-              <Upload className="h-3.5 w-3.5 shrink-0" />
-              <span>Import Workbook / CSV</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleDownloadCsv(false)}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" />
-              <span>Export Results</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSaveAll}
-              disabled={saving || dirtyStudentIds.size === 0}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
-            >
-              <Save className="h-3.5 w-3.5 shrink-0" />
-              <span>
-                {saving
-                  ? 'Saving...'
-                  : dirtyStudentIds.size > 0
-                    ? `Save Changes (${dirtyStudentIds.size})`
-                    : 'All Saved'}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* 4-column flat summary strip */}
-        <div className="grid grid-cols-2 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500">Enrolled Students</p>
-            <p className="mt-1 font-mono tabular-nums text-2xl font-bold text-slate-900">
-              {stats.total}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 font-mono tabular-nums">
-              {stats.dit2d} DIT2D · {stats.dit2f} DIT2F
-            </p>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500">Assessments Recorded</p>
-            <p className="mt-1 font-mono tabular-nums text-2xl font-bold text-slate-900">
-              {stats.recordedScores}
-              <span className="ml-1 text-sm font-normal text-slate-400">
-                / {stats.possibleScores}
-              </span>
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">Across 6 components</p>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500">Graded Class Average</p>
-            <p className="mt-1 font-mono tabular-nums text-2xl font-bold text-slate-900">
-              {stats.studentsWithAnyGrade > 0 ? stats.avgCa.toFixed(2) : '—'}
-              <span className="ml-1 text-sm font-normal text-slate-400">
-                / {TOTAL_CA_WEIGHT}
-              </span>
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {stats.studentsWithAnyGrade} student{stats.studentsWithAnyGrade === 1 ? '' : 's'} with marks
-            </p>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-slate-500">Pending Edits</p>
-            <p className="mt-1 font-mono tabular-nums text-2xl font-bold text-slate-900">
-              {dirtyStudentIds.size}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {dirtyStudentIds.size > 0 ? 'Unsaved student rows' : 'Gradebook up to date'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Feedback Banner */}
-      {bannerMessage && (
+    <main>
+      {/* Flat Blue Header Block */}
+      <section className="relative overflow-hidden bg-blue-600 text-white">
         <div
-          role={bannerMessage.type === 'error' ? 'alert' : 'status'}
-          className={`mt-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm ${
-            bannerMessage.type === 'error'
-              ? 'border-red-200 bg-red-50 text-red-800'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-          }`}
-        >
-          {bannerMessage.type === 'error' ? (
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-          ) : (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-          )}
-          <span>{bannerMessage.text}</span>
-        </div>
-      )}
-
-      {/* Workbook / CSV Import Panel */}
-      {showImportPanel && (
-        <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <h2 className="font-display text-base font-bold text-slate-900">
-                Import Marks from Excel Workbook or CSV
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-600">
-                Choose your <span className="font-mono">.xlsx</span> workbook (e.g. containing the QUIZ 1 sheet)
-                or upload/paste a <span className="font-mono">.csv</span> file.
-              </p>
+              <div className="flex flex-wrap items-center gap-x-2.5 text-xs font-semibold uppercase tracking-wider text-blue-100">
+                <span className="font-mono">{COURSE_INFO.code}</span>
+                <span aria-hidden="true">·</span>
+                <span>{COURSE_INFO.title}</span>
+                <span aria-hidden="true">·</span>
+                <span>Session {COURSE_INFO.session}</span>
+              </div>
+              <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Continuous Assessment Gradebook
+              </h1>
             </div>
-            <div className="flex items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                onChange={handleFileSelected}
-                className="hidden"
-              />
+
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                onClick={() => handleDownloadCsv(true)}
+                className="inline-flex h-11 items-center gap-2 rounded-md bg-white/15 px-4 text-xs font-bold text-white whitespace-nowrap shrink-0 hover:bg-white/25 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-all duration-200"
               >
-                <Upload className="h-3.5 w-3.5" />
-                <span>Choose .xlsx or .csv File</span>
+                <Download className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+                <span>Marks Template CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowImportPanel((v) => !v)}
+                className="inline-flex h-11 items-center gap-2 rounded-md bg-white/15 px-4 text-xs font-bold text-white whitespace-nowrap shrink-0 hover:bg-white/25 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-all duration-200"
+              >
+                <Upload className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+                <span>Import Workbook / CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDownloadCsv(false)}
+                className="inline-flex h-11 items-center gap-2 rounded-md bg-white/15 px-4 text-xs font-bold text-white whitespace-nowrap shrink-0 hover:bg-white/25 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-all duration-200"
+              >
+                <Download className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+                <span>Export Results</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSaveAll}
+                disabled={saving || dirtyStudentIds.size === 0}
+                className="inline-flex h-11 items-center gap-2 rounded-md bg-emerald-500 px-5 text-xs font-bold text-white whitespace-nowrap shrink-0 hover:bg-emerald-600 hover:scale-105 disabled:bg-white/20 disabled:text-blue-100 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-all duration-200"
+              >
+                <Save className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                <span>
+                  {saving
+                    ? 'Saving...'
+                    : dirtyStudentIds.size > 0
+                      ? `Save Changes (${dirtyStudentIds.size})`
+                      : 'All Saved'}
+                </span>
               </button>
             </div>
           </div>
+        </div>
+      </section>
 
-          {workbookSheets.length > 0 && activeWorkbookSheet ? (
-            <div className="space-y-4 border-t border-slate-100 pt-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label
-                    htmlFor="workbook-sheet-select"
-                    className="block text-xs font-medium text-slate-700 mb-1"
-                  >
-                    Workbook Sheet
-                  </label>
-                  <select
-                    id="workbook-sheet-select"
-                    value={selectedSheetName}
-                    onChange={(e) => {
-                      const next = workbookSheets.find((s) => s.name === e.target.value);
-                      setSelectedSheetName(e.target.value);
-                      if (next) {
-                        if (next.inferredAssessment) {
-                          setSelectedAssessmentKey(next.inferredAssessment);
-                        }
-                        setSelectedScoreColIndex(next.candidateColumns[0]?.colIndex ?? 0);
-                      }
-                    }}
-                    className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-700 focus:outline-none"
-                  >
-                    {workbookSheets.map((sheet) => (
-                      <option key={sheet.name} value={sheet.name}>
-                        {sheet.name} ({sheet.rows.length} rows)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="workbook-assessment-select"
-                    className="block text-xs font-medium text-slate-700 mb-1"
-                  >
-                    Target Assessment
-                  </label>
-                  <select
-                    id="workbook-assessment-select"
-                    value={selectedAssessmentKey}
-                    onChange={(e) =>
-                      setSelectedAssessmentKey(e.target.value as AssessmentKey)
-                    }
-                    className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-700 focus:outline-none"
-                  >
-                    {ASSESSMENT_DEFINITIONS.map((def) => (
-                      <option key={def.key} value={def.key}>
-                        {def.label} (/{def.maxRaw} → {def.weight} marks)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="workbook-column-select"
-                    className="block text-xs font-medium text-slate-700 mb-1"
-                  >
-                    Score Column (/100)
-                  </label>
-                  <select
-                    id="workbook-column-select"
-                    value={selectedScoreColIndex}
-                    onChange={(e) => setSelectedScoreColIndex(Number(e.target.value))}
-                    className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-700 focus:outline-none"
-                  >
-                    {activeWorkbookSheet.candidateColumns.map((col) => (
-                      <option key={col.colIndex} value={col.colIndex}>
-                        {col.label} (e.g. {col.sampleValues.join(', ')})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
-                Matched <span className="font-mono font-semibold">{matchedWorkbookUpdates.length}</span>{' '}
-                enrolled students with numeric scores from sheet{' '}
-                <span className="font-mono font-semibold">{activeWorkbookSheet.name}</span>.
-                {matchedWorkbookUpdates.length > 0 && (
-                  <span className="ml-2 text-slate-500">
-                    Sample: {matchedWorkbookUpdates.slice(0, 3).map((m) => `${m.studentId}: ${m.mark}`).join(' · ')}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkbookSheets([]);
-                    setShowImportPanel(false);
-                  }}
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={importing || matchedWorkbookUpdates.length === 0}
-                  onClick={applyWorkbookImport}
-                  className="min-h-[38px] rounded-lg bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50 transition-colors"
-                >
-                  {importing
-                    ? 'Importing...'
-                    : `Import ${matchedWorkbookUpdates.length} Marks`}
-                </button>
-              </div>
+      {/* Main Gray-100 Workspace */}
+      <section className="bg-gray-100 py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* Multi-color Flat Stat Blocks */}
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="rounded-lg bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Enrolled Students
+              </p>
+              <p className="mt-1.5 font-mono tabular-nums text-3xl font-extrabold text-blue-600">
+                {stats.total}
+              </p>
+              <p className="mt-1 text-xs font-medium text-gray-500 font-mono tabular-nums">
+                {stats.dit2d} DIT2D · {stats.dit2f} DIT2F
+              </p>
             </div>
-          ) : (
-            <>
-              <textarea
-                rows={5}
-                value={csvPasteText}
-                onChange={(e) => setCsvPasteText(e.target.value)}
-                placeholder="NO. PEND,QUIZ 1,QUIZ 2,TEST,PRACTICAL WORK 1,PRACTICAL WORK 2,MINI PROJECT&#10;01DIT26F1006,85,88,76,90,92,84"
-                className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-blue-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-700/20"
-              />
 
-              <div className="flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowImportPanel(false)}
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={importing || !csvPasteText.trim()}
-                  onClick={() => runCsvImport(csvPasteText)}
-                  className="min-h-[38px] rounded-lg bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50 transition-colors"
-                >
-                  {importing ? 'Importing...' : 'Apply Imported Marks'}
-                </button>
-              </div>
-            </>
-          )}
-        </section>
-      )}
+            <div className="rounded-lg bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Assessments Recorded
+              </p>
+              <p className="mt-1.5 font-mono tabular-nums text-3xl font-extrabold text-emerald-600">
+                {stats.recordedScores}
+                <span className="ml-1 text-base font-bold text-gray-400">
+                  / {stats.possibleScores}
+                </span>
+              </p>
+              <p className="mt-1 text-xs font-medium text-gray-500">
+                Across 6 components
+              </p>
+            </div>
 
-      {/* Filter & Search Toolbar */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <div
-          role="tablist"
-          aria-label="Filter by class"
-          className="inline-flex items-center gap-1 rounded-lg bg-slate-200/70 p-1"
-        >
-          {(
-            [
-              { id: 'ALL', label: `All (${stats.total})` },
-              { id: 'DIT2D', label: `DIT2D (${stats.dit2d})` },
-              { id: 'DIT2F', label: `DIT2F (${stats.dit2f})` },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={classFilter === tab.id}
-              onClick={() => setClassFilter(tab.id)}
-              className={`min-h-[34px] rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                classFilter === tab.id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+            <div className="rounded-lg bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Graded Class Average
+              </p>
+              <p className="mt-1.5 font-mono tabular-nums text-3xl font-extrabold text-amber-600">
+                {stats.studentsWithAnyGrade > 0 ? stats.avgCa.toFixed(2) : '—'}
+                <span className="ml-1 text-base font-bold text-gray-400">
+                  / {TOTAL_CA_WEIGHT}
+                </span>
+              </p>
+              <p className="mt-1 text-xs font-medium text-gray-500">
+                {stats.studentsWithAnyGrade} student{stats.studentsWithAnyGrade === 1 ? '' : 's'} with marks
+              </p>
+            </div>
+
+            <div className="rounded-lg bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Pending Edits
+              </p>
+              <p className="mt-1.5 font-mono tabular-nums text-3xl font-extrabold text-gray-900">
+                {dirtyStudentIds.size}
+              </p>
+              <p className="mt-1 text-xs font-medium text-gray-500">
+                {dirtyStudentIds.size > 0 ? 'Unsaved student rows' : 'Gradebook up to date'}
+              </p>
+            </div>
+          </div>
+
+          {/* Feedback Banner */}
+          {bannerMessage && (
+            <div
+              role={bannerMessage.type === 'error' ? 'alert' : 'status'}
+              className={`flex items-start gap-2.5 rounded-lg px-4 py-3.5 text-sm font-semibold ${
+                bannerMessage.type === 'error'
+                  ? 'bg-amber-100 text-amber-950'
+                  : 'bg-emerald-100 text-emerald-950'
               }`}
             >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+              {bannerMessage.type === 'error' ? (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" strokeWidth={2.5} />
+              ) : (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" strokeWidth={2.5} />
+              )}
+              <span>{bannerMessage.text}</span>
+            </div>
+          )}
 
-        <div className="relative w-full sm:w-80">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Student ID, name, or email..."
-            aria-label="Search students"
-            className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white pl-9 pr-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20"
-          />
-        </div>
-      </div>
+          {/* Workbook / CSV Import Panel */}
+          {showImportPanel && (
+            <section className="rounded-lg bg-white p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-extrabold tracking-tight text-gray-900">
+                    Import Marks from Excel Workbook or CSV
+                  </h2>
+                  <p className="mt-0.5 text-xs text-gray-600">
+                    Choose your <span className="font-mono font-bold">.xlsx</span> workbook (e.g. containing the QUIZ 1 sheet)
+                    or upload/paste a <span className="font-mono font-bold">.csv</span> file.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    onChange={handleFileSelected}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-md bg-blue-50 px-4 text-xs font-bold text-blue-700 hover:bg-blue-100 hover:scale-105 transition-all duration-200"
+                  >
+                    <Upload className="h-4 w-4" strokeWidth={2.5} />
+                    <span>Choose .xlsx or .csv File</span>
+                  </button>
+                </div>
+              </div>
 
-      {/* Gradebook Table */}
-      <div className="mt-4 rounded-xl border border-slate-200 bg-white overflow-hidden">
-        {loadingStudents ? (
-          <div className="p-10 text-center text-sm text-slate-500">
-            Loading student roster and marks...
-          </div>
-        ) : filteredStudents.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">
-            No students match your current filter.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                  <th className="px-4 py-3.5 whitespace-nowrap">Student ID</th>
-                  <th className="px-4 py-3.5 min-w-[220px]">Student Name</th>
-                  <th className="px-3 py-3.5 whitespace-nowrap">Class</th>
-                  {ASSESSMENT_DEFINITIONS.map((def) => (
-                    <th key={def.key} className="px-2.5 py-3.5 text-right whitespace-nowrap">
-                      <div>{def.shortLabel}</div>
-                      <div className="font-mono text-[11px] font-normal text-slate-400">
-                        /100 → /{def.weight}
-                      </div>
-                    </th>
-                  ))}
-                  <th className="px-4 py-3.5 text-right whitespace-nowrap">
-                    <div>Total CA</div>
-                    <div className="font-mono text-[11px] font-normal text-slate-400">
-                      / {TOTAL_CA_WEIGHT}
+              {workbookSheets.length > 0 && activeWorkbookSheet ? (
+                <div className="space-y-4 pt-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <label
+                        htmlFor="workbook-sheet-select"
+                        className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5"
+                      >
+                        Workbook Sheet
+                      </label>
+                      <select
+                        id="workbook-sheet-select"
+                        value={selectedSheetName}
+                        onChange={(e) => {
+                          const next = workbookSheets.find((s) => s.name === e.target.value);
+                          setSelectedSheetName(e.target.value);
+                          if (next) {
+                            if (next.inferredAssessment) {
+                              setSelectedAssessmentKey(next.inferredAssessment);
+                            }
+                            setSelectedScoreColIndex(next.candidateColumns[0]?.colIndex ?? 0);
+                          }
+                        }}
+                        className="w-full h-11 rounded-md border-2 border-transparent bg-gray-100 px-3 text-xs font-medium text-gray-900 focus:bg-white focus:border-blue-500 focus:outline-none"
+                      >
+                        {workbookSheets.map((sheet) => (
+                          <option key={sheet.name} value={sheet.name}>
+                            {sheet.name} ({sheet.rows.length} rows)
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                  </th>
-                  <th className="px-4 py-3.5 text-right whitespace-nowrap">View</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredStudents.map((student) => {
-                  const isDirty = dirtyStudentIds.has(student.studentId);
-                  const draft = drafts[student.studentId] || studentToDraft(student);
-                  const liveSummary = buildLivePreviewSummary(student);
 
-                  return (
-                    <tr
-                      key={student.studentId}
-                      className={`transition-colors ${
-                        isDirty ? 'bg-blue-50/40' : 'hover:bg-slate-50/70'
-                      }`}
+                    <div>
+                      <label
+                        htmlFor="workbook-assessment-select"
+                        className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5"
+                      >
+                        Target Assessment
+                      </label>
+                      <select
+                        id="workbook-assessment-select"
+                        value={selectedAssessmentKey}
+                        onChange={(e) =>
+                          setSelectedAssessmentKey(e.target.value as AssessmentKey)
+                        }
+                        className="w-full h-11 rounded-md border-2 border-transparent bg-gray-100 px-3 text-xs font-medium text-gray-900 focus:bg-white focus:border-blue-500 focus:outline-none"
+                      >
+                        {ASSESSMENT_DEFINITIONS.map((def) => (
+                          <option key={def.key} value={def.key}>
+                            {def.label} (/{def.maxRaw} → {def.weight} marks)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="workbook-column-select"
+                        className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5"
+                      >
+                        Score Column (/100)
+                      </label>
+                      <select
+                        id="workbook-column-select"
+                        value={selectedScoreColIndex}
+                        onChange={(e) => setSelectedScoreColIndex(Number(e.target.value))}
+                        className="w-full h-11 rounded-md border-2 border-transparent bg-gray-100 px-3 text-xs font-medium text-gray-900 focus:bg-white focus:border-blue-500 focus:outline-none"
+                      >
+                        {activeWorkbookSheet.candidateColumns.map((col) => (
+                          <option key={col.colIndex} value={col.colIndex}>
+                            {col.label} (e.g. {col.sampleValues.join(', ')})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="rounded-md bg-blue-50 px-4 py-3 text-xs font-medium text-gray-800">
+                    Matched <span className="font-mono font-bold text-blue-700">{matchedWorkbookUpdates.length}</span>{' '}
+                    enrolled students with numeric scores from sheet{' '}
+                    <span className="font-mono font-bold">{activeWorkbookSheet.name}</span>.
+                    {matchedWorkbookUpdates.length > 0 && (
+                      <span className="ml-2 text-gray-600">
+                        Sample: {matchedWorkbookUpdates.slice(0, 3).map((m) => `${m.studentId}: ${m.mark}`).join(' · ')}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkbookSheets([]);
+                        setShowImportPanel(false);
+                      }}
+                      className="h-10 rounded-md bg-gray-100 px-4 text-xs font-bold text-gray-800 hover:bg-gray-200 transition-colors"
                     >
-                      <td className="px-4 py-2.5 font-mono text-xs font-medium text-slate-900 whitespace-nowrap">
-                        {student.studentId}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <div className="font-medium text-slate-900 truncate max-w-[260px]">
-                          {student.name}
-                        </div>
-                        <div className="text-xs text-slate-400 truncate max-w-[260px]">
-                          {student.email}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-slate-600 whitespace-nowrap">
-                        {student.classGroup}
-                      </td>
-                      {ASSESSMENT_DEFINITIONS.map((def) => {
-                        const rawVal = draft[def.key] ?? '';
-                        const invalid = parseDraftNumber(rawVal) === 'invalid';
-                        return (
-                          <td key={def.key} className="px-2 py-2 text-right">
-                            <input
-                              type="number"
-                              min={0}
-                              max={100}
-                              step="0.5"
-                              value={rawVal}
-                              placeholder="—"
-                              aria-label={`${student.name} ${def.label} mark out of 100`}
-                              onChange={(e) =>
-                                handleMarkChange(student.studentId, def.key, e.target.value)
-                              }
-                              className={`w-20 min-h-[36px] rounded-md border px-2 py-1 text-right font-mono tabular-nums text-xs text-slate-900 focus:outline-none focus:ring-2 ${
-                                invalid
-                                  ? 'border-red-400 bg-red-50 focus:ring-red-500/20'
-                                  : 'border-slate-300 bg-white focus:border-blue-700 focus:ring-blue-700/20'
-                              }`}
-                            />
-                          </td>
-                        );
-                      })}
-                      <td className="px-4 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
-                        {liveSummary.totalWeighted.toFixed(2)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => onPreviewStudent(liveSummary)}
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
-                        >
-                          <Eye className="h-3.5 w-3.5 shrink-0" />
-                          <span>Cards</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={importing || matchedWorkbookUpdates.length === 0}
+                      onClick={applyWorkbookImport}
+                      className="h-10 rounded-md bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                    >
+                      {importing
+                        ? 'Importing...'
+                        : `Import ${matchedWorkbookUpdates.length} Marks`}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <textarea
+                    rows={5}
+                    value={csvPasteText}
+                    onChange={(e) => setCsvPasteText(e.target.value)}
+                    placeholder="NO. PEND,QUIZ 1,QUIZ 2,TEST,PRACTICAL WORK 1,PRACTICAL WORK 2,MINI PROJECT&#10;01DIT26F1006,85,88,76,90,92,84"
+                    className="w-full rounded-md border-2 border-transparent bg-gray-100 p-3.5 font-mono text-xs text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-blue-500 focus:outline-none"
+                  />
+
+                  <div className="flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowImportPanel(false)}
+                      className="h-10 rounded-md bg-gray-100 px-4 text-xs font-bold text-gray-800 hover:bg-gray-200 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={importing || !csvPasteText.trim()}
+                      onClick={() => runCsvImport(csvPasteText)}
+                      className="h-10 rounded-md bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                    >
+                      {importing ? 'Importing...' : 'Apply Imported Marks'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+
+          {/* Filter & Search Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div
+              role="tablist"
+              aria-label="Filter by class"
+              className="inline-flex items-center gap-1 rounded-md bg-white p-1.5"
+            >
+              {(
+                [
+                  { id: 'ALL', label: `All (${stats.total})` },
+                  { id: 'DIT2D', label: `DIT2D (${stats.dit2d})` },
+                  { id: 'DIT2F', label: `DIT2F (${stats.dit2f})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={classFilter === tab.id}
+                  onClick={() => setClassFilter(tab.id)}
+                  className={`h-9 rounded-md px-4 text-xs font-bold whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                    classFilter === tab.id
+                      ? 'bg-blue-600 text-white'
+                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-80">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Student ID, name, or email..."
+                aria-label="Search students"
+                className="w-full h-11 rounded-md border-2 border-transparent bg-white pl-10 pr-4 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* Gradebook Table */}
+          <div className="rounded-lg bg-white p-2 sm:p-4 overflow-hidden">
+            {loadingStudents ? (
+              <div className="p-10 text-center text-sm font-medium text-gray-500">
+                Loading student roster and marks...
+              </div>
+            ) : filteredStudents.length === 0 ? (
+              <div className="p-10 text-center text-sm font-medium text-gray-500">
+                No students match your current filter.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm">
+                  <thead>
+                    <tr className="bg-gray-100 text-xs font-bold uppercase tracking-wider text-gray-600">
+                      <th className="rounded-l-md px-4 py-3.5 whitespace-nowrap">Student ID</th>
+                      <th className="px-4 py-3.5 min-w-[220px]">Student Name</th>
+                      <th className="px-3 py-3.5 whitespace-nowrap">Class</th>
+                      {ASSESSMENT_DEFINITIONS.map((def) => (
+                        <th key={def.key} className="px-2.5 py-3.5 text-right whitespace-nowrap">
+                          <div>{def.shortLabel}</div>
+                          <div className="font-mono text-[11px] font-medium text-gray-400">
+                            /100 → /{def.weight}
+                          </div>
+                        </th>
+                      ))}
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <div>Total CA</div>
+                        <div className="font-mono text-[11px] font-medium text-gray-400">
+                          / {TOTAL_CA_WEIGHT}
+                        </div>
+                      </th>
+                      <th className="rounded-r-md px-4 py-3.5 text-right whitespace-nowrap">View</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y-2 divide-gray-100">
+                    {filteredStudents.map((student) => {
+                      const isDirty = dirtyStudentIds.has(student.studentId);
+                      const draft = drafts[student.studentId] || studentToDraft(student);
+                      const liveSummary = buildLivePreviewSummary(student);
+
+                      return (
+                        <tr
+                          key={student.studentId}
+                          className={`transition-colors duration-150 ${
+                            isDirty ? 'bg-blue-50' : 'hover:bg-gray-50'
+                          }`}
+                        >
+                          <td className="px-4 py-3 font-mono text-xs font-bold text-gray-900 whitespace-nowrap">
+                            {student.studentId}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="font-bold text-gray-900 truncate max-w-[260px]">
+                              {student.name}
+                            </div>
+                            <div className="text-xs text-gray-500 truncate max-w-[260px]">
+                              {student.email}
+                            </div>
+                          </td>
+                          <td className="px-3 py-3 font-mono text-xs font-semibold text-gray-600 whitespace-nowrap">
+                            {student.classGroup}
+                          </td>
+                          {ASSESSMENT_DEFINITIONS.map((def) => {
+                            const rawVal = draft[def.key] ?? '';
+                            const invalid = parseDraftNumber(rawVal) === 'invalid';
+                            return (
+                              <td key={def.key} className="px-2 py-2.5 text-right">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={100}
+                                  step="0.5"
+                                  value={rawVal}
+                                  placeholder="—"
+                                  aria-label={`${student.name} ${def.label} mark out of 100`}
+                                  onChange={(e) =>
+                                    handleMarkChange(student.studentId, def.key, e.target.value)
+                                  }
+                                  className={`w-20 h-9 rounded-md border-2 px-2 py-1 text-right font-mono tabular-nums text-xs font-semibold text-gray-900 focus:outline-none transition-colors duration-150 ${
+                                    invalid
+                                      ? 'border-amber-500 bg-amber-50'
+                                      : 'border-transparent bg-gray-100 focus:bg-white focus:border-blue-500'
+                                  }`}
+                                />
+                              </td>
+                            );
+                          })}
+                          <td className="px-4 py-3 text-right font-mono tabular-nums font-extrabold text-blue-600 whitespace-nowrap">
+                            {liveSummary.totalWeighted.toFixed(2)}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => onPreviewStudent(liveSummary)}
+                              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-gray-100 px-3 text-xs font-bold text-gray-900 hover:bg-blue-500 hover:text-white transition-colors duration-150"
+                            >
+                              <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
+                              <span>Cards</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
     </main>
   );
 };

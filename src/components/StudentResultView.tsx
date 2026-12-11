@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, Award, Printer } from 'lucide-react';
 import { COURSE_INFO, type StudentResultSummary } from '../types/assessment';
 import { AssessmentCard } from './AssessmentCard';
 
@@ -7,6 +7,14 @@ interface StudentResultViewProps {
   student: StudentResultSummary;
   mode: 'student' | 'sample' | 'lecturer-preview';
   onExitPreview?: () => void;
+}
+
+function getStandingLabel(gradedCount: number, percentage: number): string | null {
+  if (gradedCount === 0) return null;
+  if (percentage >= 80) return 'Strong Progress';
+  if (percentage >= 65) return 'Good Standing';
+  if (percentage >= 50) return 'On Track';
+  return 'Keep Improving';
 }
 
 export const StudentResultView: React.FC<StudentResultViewProps> = ({
@@ -19,188 +27,218 @@ export const StudentResultView: React.FC<StudentResultViewProps> = ({
       ? Math.min(100, (student.totalWeighted / student.totalMaxWeight) * 100)
       : 0;
 
+  const completedPct =
+    student.completedWeight > 0
+      ? (student.totalWeighted / student.completedWeight) * 100
+      : 0;
+  const standingLabel = getStandingLabel(student.gradedCount, completedPct);
+
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-      {/* Contextual Preview Notice when in Sample or Lecturer Preview mode */}
+    <main>
+      {/* Contextual Preview Notice */}
       {mode !== 'student' && (
-        <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50/70 px-5 py-3.5">
-          <p className="text-sm font-medium text-blue-950">
-            {mode === 'sample'
-              ? 'Sample Preview Mode — Fictional marks are shown to demonstrate the student assessment card layout.'
-              : `Lecturer Preview — Viewing individual result cards for ${student.name} (${student.studentId}).`}
-          </p>
-          {onExitPreview && (
-            <button
-              type="button"
-              onClick={onExitPreview}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-900 whitespace-nowrap shrink-0 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-              <span>{mode === 'sample' ? 'Back to Sign In' : 'Back to Gradebook'}</span>
-            </button>
-          )}
+        <div className="no-print bg-amber-500 text-gray-900">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+            <p className="text-sm font-bold">
+              {mode === 'sample'
+                ? 'Sample Preview Mode — Fictional marks shown to demonstrate the assessment card layout.'
+                : `Lecturer Preview — Viewing individual result cards for ${student.name} (${student.studentId}).`}
+            </p>
+            {onExitPreview && (
+              <button
+                type="button"
+                onClick={onExitPreview}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-gray-900 px-3.5 text-xs font-bold text-white whitespace-nowrap shrink-0 hover:bg-gray-800 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-gray-900 transition-all duration-200"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                <span>{mode === 'sample' ? 'Back to Sign In' : 'Back to Gradebook'}</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Hero Summary Band: Student Details + Total Continuous Assessment Focal Anchor */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-          {/* Student Metadata */}
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500">
-              <span className="font-mono text-blue-700">{COURSE_INFO.code}</span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>{COURSE_INFO.title}</span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>Session {COURSE_INFO.session}</span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>Section {COURSE_INFO.section}</span>
+      {/* Flat Poster Hero Color Block: Student Details + Total CA Focal Anchor */}
+      <section className="relative overflow-hidden bg-blue-600 text-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-20 -bottom-24 h-72 w-72 rounded-full bg-white/10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-12 -top-16 h-56 w-56 rotate-12 rounded-lg bg-white/10"
+        />
+
+        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+            {/* Student Identity */}
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold uppercase tracking-wider text-blue-100">
+                <span className="font-mono">{COURSE_INFO.code}</span>
+                <span aria-hidden="true">·</span>
+                <span>{COURSE_INFO.title}</span>
+                <span aria-hidden="true">·</span>
+                <span>Session {COURSE_INFO.session}</span>
+              </div>
+
+              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl [text-wrap:balance]">
+                {student.name}
+              </h1>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium text-blue-50">
+                <span className="font-mono font-bold text-white">
+                  {student.studentId}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>Class {student.classGroup}</span>
+                <span aria-hidden="true">·</span>
+                <span>{student.email}</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-sm font-medium text-blue-100">
+                <span>Lecturer: {COURSE_INFO.lecturer}</span>
+                {standingLabel && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
+                      <Award className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                      <span>{standingLabel}</span>
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
 
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl [text-wrap:balance]">
-              {student.name}
-            </h1>
+            {/* Solid White Focal Anchor: Total Continuous Assessment / 70 */}
+            <div className="lg:col-span-5 rounded-lg bg-white p-6 sm:p-8 text-gray-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                Total Continuous Assessment
+              </p>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-              <span className="font-mono font-medium text-slate-900">
-                {student.studentId}
-              </span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>Class {student.classGroup}</span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>{student.email}</span>
-            </div>
+              <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
+                <span className="text-4xl font-extrabold tracking-tight text-blue-600 sm:text-5xl">
+                  {student.totalWeighted.toFixed(2)}
+                </span>
+                <span className="text-xl font-bold text-gray-400">
+                  / {student.totalMaxWeight}
+                </span>
+              </div>
 
-            <p className="text-xs text-slate-500">
-              Course Lecturer: {COURSE_INFO.lecturer}
-            </p>
-          </div>
-
-          {/* Focal Anchor: Total Continuous Assessment Mark out of 70 */}
-          <div className="shrink-0 border-t border-slate-100 pt-6 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0 lg:min-w-[290px]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Total Continuous Assessment
-            </p>
-
-            <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
-              <span className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-                {student.totalWeighted.toFixed(2)}
-              </span>
-              <span className="text-xl font-medium text-slate-400">
-                / {student.totalMaxWeight}
-              </span>
-            </div>
-
-            <div
-              className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
-              role="progressbar"
-              aria-valuenow={Number(totalPercentage.toFixed(1))}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Total Continuous Assessment progress out of 70"
-            >
               <div
-                className="h-full rounded-full bg-blue-700 transition-all duration-300"
-                style={{ width: `${totalPercentage}%` }}
-              />
+                className="mt-4 h-3.5 w-full overflow-hidden rounded-md bg-gray-100"
+                role="progressbar"
+                aria-valuenow={Number(totalPercentage.toFixed(1))}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Total Continuous Assessment progress out of 70"
+              >
+                <div
+                  className="h-full rounded-md bg-emerald-500 transition-all duration-300"
+                  style={{ width: `${totalPercentage}%` }}
+                />
+              </div>
+
+              <div className="mt-3 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-600 font-mono tabular-nums">
+                <span>{totalPercentage.toFixed(1)}% of CA</span>
+                <span>
+                  {student.gradedCount} of {student.totalAssessments} recorded
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Pure White Section: 6 Individual Assessment Color-Block Cards */}
+      <section id="assessment-cards" className="bg-white py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+                Individual Assessment Results
+              </h2>
+              <p className="mt-1 text-sm text-gray-600">
+                Each card displays your total assessment mark per 100 and its weighted contribution to Continuous Assessment.
+              </p>
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 font-mono tabular-nums">
-              <span>{totalPercentage.toFixed(1)}% of CA</span>
-              <span>
-                {student.gradedCount} of {student.totalAssessments} recorded
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="no-print inline-flex h-11 items-center gap-2 rounded-md bg-gray-100 px-5 text-sm font-bold text-gray-900 whitespace-nowrap shrink-0 hover:bg-gray-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 transition-all duration-200"
+            >
+              <Printer className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+              <span>Print Slip</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {student.assessments.map((assessment) => (
+              <AssessmentCard key={assessment.key} assessment={assessment} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Gray-100 Section: Tabular Summary Breakdown */}
+      <section id="score-breakdown" className="bg-gray-100 py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-lg bg-white p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-6">
+              <h2 className="text-xl font-extrabold tracking-tight text-gray-900">
+                Continuous Assessment Summary Table
+              </h2>
+              <span className="rounded-md bg-gray-100 px-3 py-1.5 font-mono text-xs font-bold text-gray-700">
+                Completed Weightage: {student.completedWeight} / {student.totalMaxWeight}
               </span>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Assessment Cards Grid */}
-      <section id="assessment-cards" className="mt-10">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="font-display text-xl font-bold text-slate-900">
-              Individual Assessment Results
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-600">
-              Each card shows your assessment mark out of 100 and its weighted contribution to Continuous Assessment.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="no-print inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 whitespace-nowrap shrink-0 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors"
-          >
-            <Printer className="h-4 w-4 shrink-0" />
-            <span>Print Slip</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {student.assessments.map((assessment) => (
-            <AssessmentCard key={assessment.key} assessment={assessment} />
-          ))}
-        </div>
-      </section>
-
-      {/* Tabular Summary Breakdown */}
-      <section id="score-breakdown" className="mt-10">
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4">
-            <h2 className="font-display text-base font-semibold text-slate-900">
-              Continuous Assessment Summary Table
-            </h2>
-            <span className="font-mono text-xs text-slate-500">
-              Completed Weightage: {student.completedWeight} / {student.totalMaxWeight}
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/70 text-xs font-medium text-slate-500">
-                  <th className="px-6 py-3">Assessment</th>
-                  <th className="px-4 py-3 text-right">Score (per 100)</th>
-                  <th className="px-4 py-3 text-right">Weightage</th>
-                  <th className="px-6 py-3 text-right">Weighted Mark</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {student.assessments.map((item) => (
-                  <tr key={item.key} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-3.5 font-medium text-slate-900">
-                      {item.label}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="bg-gray-100 text-xs font-semibold uppercase tracking-wider text-gray-600">
+                    <th className="rounded-l-md px-4 py-3.5">Assessment</th>
+                    <th className="px-4 py-3.5 text-right">Score (per 100)</th>
+                    <th className="px-4 py-3.5 text-right">Weightage</th>
+                    <th className="rounded-r-md px-4 py-3.5 text-right">Weighted Mark</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y-2 divide-gray-100">
+                  {student.assessments.map((item) => (
+                    <tr key={item.key} className="hover:bg-gray-50 transition-colors duration-150">
+                      <td className="px-4 py-4 font-bold text-gray-900">
+                        {item.label}
+                      </td>
+                      <td className="px-4 py-4 text-right font-mono tabular-nums text-gray-700">
+                        {item.rawScore !== null ? `${item.rawScore.toFixed(1)} / 100` : 'Pending'}
+                      </td>
+                      <td className="px-4 py-4 text-right font-mono tabular-nums text-gray-500">
+                        {item.weight}
+                      </td>
+                      <td className="px-4 py-4 text-right font-mono tabular-nums font-bold text-gray-900">
+                        {item.weightedScore !== null
+                          ? `${item.weightedScore.toFixed(2)} / ${item.weight}`
+                          : `— / ${item.weight}`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-gray-900 text-white font-bold">
+                    <td className="rounded-l-md px-4 py-4">Total Continuous Assessment</td>
+                    <td className="px-4 py-4 text-right font-mono tabular-nums text-gray-400">
+                      —
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono tabular-nums text-slate-700">
-                      {item.rawScore !== null ? `${item.rawScore.toFixed(1)} / 100` : 'Pending'}
+                    <td className="px-4 py-4 text-right font-mono tabular-nums text-gray-300">
+                      {student.totalMaxWeight}
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono tabular-nums text-slate-500">
-                      {item.weight}
-                    </td>
-                    <td className="px-6 py-3.5 text-right font-mono tabular-nums font-semibold text-slate-900">
-                      {item.weightedScore !== null
-                        ? `${item.weightedScore.toFixed(2)} / ${item.weight}`
-                        : `— / ${item.weight}`}
+                    <td className="rounded-r-md px-4 py-4 text-right font-mono tabular-nums text-base text-emerald-400">
+                      {student.totalWeighted.toFixed(2)} / {student.totalMaxWeight}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-slate-200 bg-slate-50/80 font-semibold text-slate-900">
-                  <td className="px-6 py-4">Total Continuous Assessment</td>
-                  <td className="px-4 py-4 text-right font-mono tabular-nums text-slate-500">
-                    —
-                  </td>
-                  <td className="px-4 py-4 text-right font-mono tabular-nums text-slate-700">
-                    {student.totalMaxWeight}
-                  </td>
-                  <td className="px-6 py-4 text-right font-mono tabular-nums text-base text-blue-700">
-                    {student.totalWeighted.toFixed(2)} / {student.totalMaxWeight}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                </tfoot>
+              </table>
+            </div>
           </div>
         </div>
       </section>
